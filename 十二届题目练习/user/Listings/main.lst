@@ -1,0 +1,217 @@
+C51 COMPILER V9.57.0.0   MAIN                                                              04/11/2026 17:31:20 PAGE 1   
+
+
+C51 COMPILER V9.57.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: D:\51\kile5\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\hardward) DEBUG OBJECTEXTEND 
+                    -PRINT(.\Listings\main.lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include "onewire.h"
+   2          #include "iic.h"
+   3          #include "ds1302.h"
+   4          #include "sys.h"
+   5          #include "key.h"
+   6          #include "led.h"
+   7          #include "smg.h"
+   8          #include "timer.h"
+   9          
+  10          
+  11          uchar SMG[] = {10,10,10,10,10,10,10,10};// ˝¬Îπ‹
+  12          uchar dot[] = {0,0,0,0,0,0,0,0};//–° ˝µ„
+  13          uchar LED[] = {0,0,0,0,0,0,0,0};  //led
+  14          
+  15          uint temp;   //Œ¬∂»±‰¡ø
+  16          uchar dat = 25;     //≤Œ ˝œ‘ æ±‰¡ø
+  17          uint v_out ;//¥Ê¥¢º∆À„∫ÛµƒµÁ—π÷µ£¨∑≈¥Û 100 ±∂”√”⁄ ˝¬Îπ‹œ‘ æ£®»Á 325 ¥˙±Ì 3.25V£©°£
+  18          uchar dac;     //¥Ê¥¢–¥»Î PCF8591 µƒ 0-255 ‘≠ º ˝÷µ£¨”√”⁄øÿ÷∆ DA ”≤º˛ ‰≥ˆ°£
+  19          bit mode = 0;//s5øÿ÷∆ƒ£ Ω«–ªª
+  20          
+  21          uchar display_state = 0,collect_state = 0;  //œ‘ æ◊¥Ã¨”Î≤…ºØ◊¥Ã¨
+  22          
+  23          //œ‘ æ»ŒŒÒ
+  24          void display_task()
+  25          {
+  26   1        /*LED»ŒŒÒ*/
+  27   1          if(display_dly<100)return; // ∏ƒŒ™ 100ms£¨∑¥”¶ª·∑«≥£øÏ
+  28   1          display_dly = 0;  
+  29   1        
+  30   1          if(mode == 0)             LED[0] = 1;//ƒ£ Ω1”¶∏√ «mode = 0µƒ ±∫Ú
+  31   1          else                      LED[0] = 0;
+  32   1        
+  33   1          if(display_state == 0)    LED[1] = 1; // Œ¬∂»ΩÁ√Ê¡¡ L2  
+  34   1          else                      LED[1] = 0;
+  35   1        
+  36   1          if(display_state == 1)    LED[2] = 1; // ≤Œ ˝ΩÁ√Ê¡¡ L3
+  37   1          else                      LED[2] = 0;
+  38   1        
+  39   1          if(display_state == 2)    LED[3] = 1; // µÁ—πΩÁ√Ê¡¡ L4
+  40   1          else                      LED[3] = 0;
+  41   1        
+  42   1          LED[4] = 0;
+  43   1          LED[5] = 0;
+  44   1          LED[6] = 0;
+  45   1          LED[7] = 0;
+  46   1      
+  47   1        /* ˝¬Îπ‹»ŒŒÒ*/
+  48   1          switch(display_state)//’‚∏ˆdisplay_stateµ»”⁄º∏æÕ÷¥––ƒƒ∏ˆ»ŒŒÒ
+  49   1          {
+  50   2            case 0:        /*Œ¬∂»œ‘ æ*/
+  51   2                  dot[5] = 1;//’‚¿Ôœ‘ æ–° ˝µ„
+  52   2                  SMG[0] = 13;//c
+  53   2                  SMG[4] = temp/1000;
+  54   2                  SMG[5] = temp/100%10;
+C51 COMPILER V9.57.0.0   MAIN                                                              04/11/2026 17:31:20 PAGE 2   
+
+  55   2                  SMG[6] = temp%100/10;
+  56   2                  SMG[7] = temp%10;
+  57   2                  break;
+  58   2      
+  59   2            case 1:    /*≤Œ ˝œ‘ æ*/
+  60   2                  dot[5] = 0;//’‚¿Ô≤ªœ‘ æ–° ˝µ„£¨À˘“‘“™πÿ¡À
+  61   2                  SMG[0] = 14;//p
+  62   2                  SMG[4] = 10;//«∞√Êœ‘ æ¡À£¨∫Û√Ê“≤“™√µÙ»•£¨≤ª»ªª·“ª÷±‘⁄
+  63   2                  SMG[5] = 10;
+  64   2                  SMG[6] = dat/10;
+  65   2                  SMG[7] = dat%10;
+  66   2                  break;
+  67   2            
+  68   2            case 2:    /*DACœ‘ æ pcf8591*/
+  69   2                  dot[5] = 1;//’‚¿Ôœ‘ æ–° ˝µ„
+  70   2                  SMG[0] = 12;
+  71   2                  SMG[4] = 10;
+  72   2                  SMG[5] = v_out / 100;         
+  73   2                  SMG[6] = v_out % 100 / 10;   
+  74   2                  SMG[7] = v_out % 10;         
+  75   2                  break;
+  76   2            }
+  77   1        }
+  78          
+  79          /*≤…ºØ»ŒŒÒ*/
+  80            
+  81          void collect_task()
+  82          {
+  83   1          float v_temp = 0;// ‘ˆº”“ª∏ˆæ÷≤ø±‰¡ø£¨◊®√≈”√¿¥À„µÁ—π£¨≤ªª·≥ÂÕª
+  84   1          float t_real;       //  µº Œ¬∂»∏°µ„ ˝
+  85   1          
+  86   1          if(collect_dly < 200) return; // √ø200ms≤…ºØ“ª¥Œ£¨‘∂–°”⁄ 0.5s “™«Û
+  87   1          collect_dly = 0;    
+  88   1      
+  89   1          temp = rd_temp(); // Œ¬∂»≤…ºØ,“ÚŒ™æÕ’‚“ª∏ˆ≤…ºØµƒ£¨À˘“‘≤ª”√case
+  90   1          t_real = temp / 100.0; // ◊™ªª≥… 25.5,t_real «÷∏’Ê µ÷µ
+  91   1          
+  92   1          if(mode == 0) // ƒ£ Ω 1£∫≤Œ ˝øÿ÷∆
+  93   1            {
+  94   2              if(t_real < dat) v_temp = 0.0;
+  95   2              else             v_temp = 5.0;
+  96   2            }
+  97   1          else // ƒ£ Ω 2£∫∑÷∂Œ∫Ø ˝
+  98   1            {
+  99   2              if(t_real < 20.0)       v_temp = 1.0; 
+ 100   2              else if(t_real > 40.0)  v_temp = 4.0;
+ 101   2              else                    v_temp = 0.15 * (t_real - 20.0) + 1.0;
+ 102   2            }
+ 103   1            // º∆À„œ‘ æ÷µ∫Õ DA ÷µ
+ 104   1          v_out = (uint)(v_temp * 100); // 1. ”√”⁄ ˝¬Îπ‹œ‘ æµƒ±‰¡ø (v_out ±ÿ–Î « uint, ∑¿÷π≥¨π˝ 255)
+ 105   1          dac = (uchar)(v_temp * 51); // 5.0V ∂‘”¶ 255£¨º¥ 1V ∂‘”¶ 51,  ”√”⁄–¥»Î–æ∆¨µƒ±‰¡ø (dac  « uchar, 0-255)
+ 106   1      
+ 107   1          pcf8591_write(dac);             // --- ÷¥–– DA  ‰≥ˆ ---
+ 108   1      
+ 109   1        // µ⁄Àƒ≤Ω£∫»Áπ˚”–∆‰À˚≤…ºØ»ŒŒÒ‘Ÿ”√ switch
+ 110   1              switch(collect_state)
+ 111   1              {
+ 112   2                case 2:
+ 113   2                  // adc = pcf8591_read(0x03); 
+ 114   2                  break;
+ 115   2              }
+ 116   1      
+C51 COMPILER V9.57.0.0   MAIN                                                              04/11/2026 17:31:20 PAGE 3   
+
+ 117   1      }
+ 118          
+ 119          void Key_Pro()//∞¥º¸
+ 120          {
+ 121   1        if(key_dly < 10) return;
+ 122   1        key_dly = 0;//œ˚∂∂
+ 123   1        Key_Val = keyscan1();
+ 124   1        Key_Down = Key_Val & (Key_Old ^ Key_Val);//≤∂◊Ω∞¥º¸œ¬Ωµ—ÿ
+ 125   1        Key_Up = ~Key_Val & (Key_Old ^ Key_Val);//≤∂◊Ω∞¥º¸…œΩµ—ÿ£¨«¯∑÷°∞∂Ã∞¥°±∫Õ°∞≥§∞¥°±°£∞¥œ¬ ±º«¬º“ª∏ˆ ±º‰¥¡£®œ
+             -¬Ωµ—ÿ£©£¨À…ø™ ±º∆À„ ±º‰≤Ó£®…œ…˝—ÿ£©
+ 126   1        Key_Old = Key_Val;//∏®÷˙…®√Ë±‰¡ø
+ 127   1      
+ 128   1        switch(Key_Down)//keyscan2() ∑µªÿ÷µ∫Õ Key_Pro()¿Ôµƒ case ±ÿ–Î“ª“ª∂‘”¶
+ 129   1      {
+ 130   2          case 4: // S4 º¸:œ‘ æΩÁ√Ê«–ªª
+ 131   2              display_state++;
+ 132   2              if(display_state > 2) display_state = 0;
+ 133   2      //            collect_state = display_state; // Õ¨≤Ω≤…ºØ◊¥Ã¨,’‚¿Ô≤ª”√Õ¨≤Ω
+ 134   2              break;
+ 135   2          
+ 136   2          case 5: // S5 º¸
+ 137   2              mode = !mode; // 0 Œ™ƒ£ Ω1£¨1 Œ™ƒ£ Ω2
+ 138   2              break;
+ 139   2          
+ 140   2          case 8: // S8 º¸£∫≤Œ ˝ºı1
+ 141   2              if(display_state == 1)
+ 142   2              {
+ 143   3                if(dat > 0) dat--; // ÷ª“™¥Û”⁄0æÕºı£¨∑Ò‘Ú≤ª∂Ø
+ 144   3              }
+ 145   2              break;
+ 146   2          
+ 147   2          case 9: //s9 º¸£∫
+ 148   2                if(display_state == 1)
+ 149   2              {
+ 150   3                if(dat < 99) dat++; // ÷ª“™–°”⁄99æÕº”£¨∑Ò‘Ú≤ª∂Ø
+ 151   3              }
+ 152   2              break;
+ 153   2            
+ 154   2          }
+ 155   1      }
+ 156          
+ 157          void Delay750ms(void) //@12.000MHz
+ 158          {
+ 159   1        unsigned char data i, j, k;
+ 160   1        
+ 161   1        i = 35;
+ 162   1        j = 51;
+ 163   1        k = 182;
+ 164   1        do
+ 165   1        {
+ 166   2          do
+ 167   2          {
+ 168   3            while (--k);
+ 169   3          } while (--j);
+ 170   2        } while (--i);
+ 171   1      }
+ 172          
+ 173          void main() 
+ 174          {
+ 175   1        rd_temp(); 
+ 176   1        Delay750ms();//Ω‚æˆ…œµÁ85
+ 177   1        system_init();
+C51 COMPILER V9.57.0.0   MAIN                                                              04/11/2026 17:31:20 PAGE 4   
+
+ 178   1        Timer1Init();
+ 179   1        EA = 1; 
+ 180   1        while(1) 
+ 181   1        {
+ 182   2          Key_Pro();
+ 183   2          display_task();
+ 184   2          collect_task();
+ 185   2        }
+ 186   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    648    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     32       8
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      1    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

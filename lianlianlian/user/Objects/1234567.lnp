@@ -1,0 +1,8 @@
+".\Objects\sys.obj",
+".\Objects\key.obj",
+".\Objects\led.obj",
+".\Objects\smg.obj",
+".\Objects\timer.obj",
+".\Objects\u.obj" 
+TO ".\Objects\1234567" 
+PRINT(".\Listings\1234567.m51") RAMSIZE(256) 

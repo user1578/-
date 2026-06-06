@@ -1,0 +1,142 @@
+C51 COMPILER V9.57.0.0   I                                                                 03/17/2026 01:14:05 PAGE 1   
+
+
+C51 COMPILER V9.57.0.0, COMPILATION OF MODULE I
+OBJECT MODULE PLACED IN .\Objects\i.obj
+COMPILER INVOKED BY: D:\51\kile5\C51\BIN\C51.EXE i.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\i.lst)
+                    - TABS(2) OBJECT(.\Objects\i.obj)
+
+line level    source
+
+   1          #include <STC15F2K60S2.H>//改成蓝桥杯的头文件，这样定时器和矩阵按键都不用再定义声明了
+   2          
+   3          #define uint unsigned int
+   4          #define uchar unsigned char
+   5          
+   6          uchar num = 0;
+   7          code uchar segment[] = {0xc0,0xf9,0xa4,0xb0,0x99,0x92,0x82,0xf8,0x80,0x90,0xff};
+   8          
+   9          void hc573(uchar channel)//优化过的代码
+  10          {
+  11   1        switch(channel)
+  12   1        {
+  13   2          case 4:P2 = P2&0x1f|0x80;break;
+  14   2          case 5:P2 = P2&0x1f|0xa0;break;
+  15   2          case 6:P2 = P2&0x1f|0xc0;break;
+  16   2          case 7:P2 = P2&0x1f|0xe0;break;
+  17   2        }
+  18   1        P2 = P2&0x1f;//关锁存器
+  19   1      }
+  20          void Delay(uint xms)  //@12.000MHz
+  21          {
+  22   1        unsigned char data i, j;
+  23   1        while(xms--)
+  24   1        {
+  25   2        i = 12;
+  26   2        j = 169;
+  27   2          do
+  28   2          {
+  29   3            while (--j);
+  30   3          } while (--i);
+  31   2        }
+  32   1      }
+  33          void init()
+  34          {
+  35   1        P0 = 0x00;//优化过的代码不用再自己关，其·打开锁存器后会自动关上，变化是赋值要写在前面
+  36   1        hc573(5);
+  37   1      
+  38   1        P0 = 0xff;
+  39   1        hc573(4);
+  40   1      }
+  41          void smg(uchar pos,uchar seg)
+  42          {
+  43   1        P0 = 0xff;
+  44   1        hc573(7);
+  45   1        P0 = 0x01<<(pos - 1);
+  46   1        hc573(6);
+  47   1        P0 = segment[seg];
+  48   1        hc573(7);
+  49   1        Delay(1);
+  50   1      }
+  51          void display()//显示按的是第几个按键
+  52          {
+  53   1        smg(7,num/10);
+  54   1        smg(8,num%10);
+C51 COMPILER V9.57.0.0   I                                                                 03/17/2026 01:14:05 PAGE 2   
+
+  55   1      }
+  56          uchar keyscan()//这是分块的，只保留s4，5，8，9
+  57          {
+  58   1        static uchar key_up = 0;//静态变量，记录按键扫描的状态
+  59   1        uchar temp = 0;
+  60   1        P44 = P42 = 1; // 列，把不用的行和列删了
+  61   1        P32 = P33 = 0; // 行
+  62   1        if (P44 == 0 || P42 == 0 ) 
+  63   1          {
+  64   2              key_up++; // 如果有按键迹象，计数器增加
+  65   2          } 
+  66   1        else
+  67   1          {
+  68   2            key_up = 0; // 如果信号消失（抖动或松手），计数清零
+  69   2          }
+  70   1        if (key_up >= 30) 
+  71   1          {
+  72   2            key_up = 30; // 防止溢出,这一步相当于你之前的 key_up 逻辑，但更简洁
+  73   2       
+  74   2          if(P44 == 0)      temp = 1;
+  75   2          else if(P42 == 0) temp = 2;
+  76   2          
+  77   2          P44 = P42 = 0;//把不用的行和列删了
+  78   2          P32 = P33 = 1;
+  79   2      
+  80   2          if(P32 == 0) temp = temp ;//P32变成第一列，所以是temp=temp
+  81   2          else if(P33 == 0) temp = temp + 2;
+  82   2          return temp;
+  83   2       }
+  84   1           return 0;
+  85   1      }
+  86          void keypor()//键值处理函数
+  87          {
+  88   1        static uchar last_key = 0; // 记录上一次的状态，用于实现“单次触发”
+  89   1        uchar key = keyscan();//定义变量，用它来存储键值
+  90   1        if (key != 0 && key != last_key)//// 只有当当前有按键，且这个按键是“新按下”的（不是一直按着不松）
+  91   1        {
+  92   2          switch(key)
+  93   2          {
+  94   3            case 1:     num = 1;//只有四个按键，所以只保留4个
+  95   3              break;
+  96   3            case 2:     num = 2;
+  97   3              break;
+  98   3            case 3:     num = 3;
+  99   3              break;
+ 100   3            case 4:     num = 4;
+ 101   3              break;
+ 102   3          }
+ 103   2        }
+ 104   1        last_key = key; // 【关键：一定要移到 if 外面】每一圈都记录现在的状态,更新旧状态
+ 105   1      }
+ 106          void main()
+ 107          {
+ 108   1        init();
+ 109   1        while(1)
+ 110   1        {
+ 111   2          display();
+ 112   2          keypor();//因为矩阵键盘使用了P30和P31两个串口通信引脚，所以此时无法使用串口
+ 113   2        }
+ 114   1      }
+
+
+C51 COMPILER V9.57.0.0   I                                                                 03/17/2026 01:14:05 PAGE 3   
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    291    ----
+   CONSTANT SIZE    =     11    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =      3    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

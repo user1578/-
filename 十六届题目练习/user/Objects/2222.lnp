@@ -1,0 +1,11 @@
+".\Objects\key.obj",
+".\Objects\led.obj",
+".\Objects\smg.obj",
+".\Objects\timer.obj",
+".\Objects\sys.obj",
+".\Objects\iic.obj",
+".\Objects\onewire.obj",
+".\Objects\u.obj",
+".\Objects\main.obj" 
+TO ".\Objects\2222" 
+PRINT(".\Listings\2222.m51") RAMSIZE(256) 

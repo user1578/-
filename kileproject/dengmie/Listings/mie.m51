@@ -1,0 +1,82 @@
+BL51 BANKED LINKER/LOCATER V6.22.2.0                                                    01/23/2026  18:54:17  PAGE 1
+
+
+BL51 BANKED LINKER/LOCATER V6.22.2.0, INVOKED BY:
+D:\51\KILE5\C51\BIN\BL51.EXE .\Objects\main.obj TO .\Objects\mie PRINT (.\Listings\mie.m51) RAMSIZE (256)
+
+
+MEMORY MODEL: SMALL
+
+
+INPUT MODULES INCLUDED:
+  .\Objects\main.obj (MAIN)
+  D:\51\KILE5\C51\LIB\C51S.LIB (?C_STARTUP)
+
+
+LINK MAP OF MODULE:  .\Objects\mie (MAIN)
+
+
+            TYPE    BASE      LENGTH    RELOCATION   SEGMENT NAME
+            -----------------------------------------------------
+
+            * * * * * * *   D A T A   M E M O R Y   * * * * * * *
+            REG     0000H     0008H     ABSOLUTE     "REG BANK 0"
+            IDATA   0008H     0001H     UNIT         ?STACK
+
+            * * * * * * *   C O D E   M E M O R Y   * * * * * * *
+            CODE    0000H     0003H     ABSOLUTE     
+            CODE    0003H     0016H     UNIT         ?PR?INIT?MAIN
+            CODE    0019H     000CH     UNIT         ?C_C51STARTUP
+            CODE    0025H     0003H     UNIT         ?PR?MAIN?MAIN
+
+
+
+OVERLAY MAP OF MODULE:   .\Objects\mie (MAIN)
+
+
+SEGMENT
+  +--> CALLED SEGMENT
+---------------------
+?C_C51STARTUP
+  +--> ?PR?MAIN?MAIN
+
+?PR?MAIN?MAIN
+  +--> ?PR?INIT?MAIN
+
+
+
+SYMBOL TABLE OF MODULE:  .\Objects\mie (MAIN)
+
+  VALUE           TYPE          NAME
+  ----------------------------------
+
+  -------         MODULE        MAIN
+  C:0000H         SYMBOL        _ICE_DUMMY_
+  D:0080H         PUBLIC        P0
+  D:00A0H         PUBLIC        P2
+  C:0003H         PUBLIC        Init
+  C:0025H         PUBLIC        main
+  -------         PROC          INIT
+  C:0003H         LINE#         3
+  C:0003H         LINE#         4
+BL51 BANKED LINKER/LOCATER V6.22.2.0                                                  01/23/2026  18:54:17  PAGE 2
+
+
+  C:0003H         LINE#         5
+  C:0006H         LINE#         6
+  C:0009H         LINE#         8
+  C:000CH         LINE#         9
+  C:000FH         LINE#         11
+  C:0012H         LINE#         12
+  C:0015H         LINE#         13
+  C:0018H         LINE#         14
+  -------         ENDPROC       INIT
+  -------         PROC          MAIN
+  C:0025H         LINE#         16
+  C:0025H         LINE#         17
+  C:0025H         LINE#         18
+  -------         ENDPROC       MAIN
+  -------         ENDMOD        MAIN
+
+Program Size: data=9.0 xdata=0 code=40
+LINK/LOCATE RUN COMPLETE.  0 WARNING(S),  0 ERROR(S)

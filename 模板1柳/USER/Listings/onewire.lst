@@ -1,0 +1,135 @@
+C51 COMPILER V9.57.0.0   ONEWIRE                                                           02/13/2023 18:55:39 PAGE 1   
+
+
+C51 COMPILER V9.57.0.0, COMPILATION OF MODULE ONEWIRE
+OBJECT MODULE PLACED IN ..\OBJ\onewire.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE ..\HARDWARE\DS18B20\onewire.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\HARDWAR
+                    -E\AT24C02;..\HARDWARE\DS18B20;..\HARDWARE\DS1302;..\HARDWARE\KEY;..\HARDWARE\LED;..\HARDWARE\PCF8591;..\HARDWARE\SMG;..\
+                    -HARDWARE\TIMER;..\SYSTEM\DELAY;..\SYSTEM\SYS) DEBUG OBJECTEXTEND PRINT(.\Listings\onewire.lst) TABS(2) OBJECT(..\OBJ\one
+                    -wire.obj)
+
+line level    source
+
+   1          /*
+   2            程序说明: 单总线驱动程序
+   3            软件环境: Keil uVision 4.10 
+   4            硬件环境: CT107单片机综合实训平台(外部晶振12MHz) STC89C52RC单片机
+   5            日    期: 2011-8-9
+   6          */
+   7          #include "onewire.h"
+   8          
+   9          sbit DQ = P1^4;  //单总线接口
+  10          
+  11          //单总线延时函数
+  12          void Delay_OneWire(unsigned int t)  //STC89C52RC
+  13          {
+  14   1        t = t * 12;
+  15   1        while(t--);
+  16   1      }
+  17          
+  18          //通过单总线向DS18B20写一个字节
+  19          void Write_DS18B20(unsigned char dat)
+  20          {
+  21   1        unsigned char i;
+  22   1        for(i=0;i<8;i++)
+  23   1        {
+  24   2          DQ = 0;
+  25   2          DQ = dat&0x01;
+  26   2          Delay_OneWire(5);
+  27   2          DQ = 1;
+  28   2          dat >>= 1;
+  29   2        }
+  30   1        Delay_OneWire(5);
+  31   1      }
+  32          
+  33          //从DS18B20读取一个字节
+  34          unsigned char Read_DS18B20(void)
+  35          {
+  36   1        unsigned char i;
+  37   1        unsigned char dat;
+  38   1        
+  39   1        for(i=0;i<8;i++)
+  40   1        {
+  41   2          DQ = 0;
+  42   2          dat >>= 1;
+  43   2          DQ = 1;
+  44   2          if(DQ)
+  45   2          {
+  46   3            dat |= 0x80;
+  47   3          }     
+  48   2          Delay_OneWire(5);
+  49   2        }
+  50   1        return dat;
+  51   1      }
+  52          
+C51 COMPILER V9.57.0.0   ONEWIRE                                                           02/13/2023 18:55:39 PAGE 2   
+
+  53          //DS18B20设备初始化
+  54          bit init_ds18b20(void)
+  55          {
+  56   1          bit initflag = 0;
+  57   1          
+  58   1          DQ = 1;
+  59   1          Delay_OneWire(12);
+  60   1          DQ = 0;
+  61   1          Delay_OneWire(80);
+  62   1          DQ = 1;
+  63   1          Delay_OneWire(10); 
+  64   1          initflag = DQ;     
+  65   1          Delay_OneWire(5);
+  66   1        
+  67   1          return initflag;
+  68   1      }
+  69          
+  70          //===================================================
+  71          //函数名称：uint rd_temperature(uchar dot)
+  72          //函数功能：读取ds18b20检测到的温度
+  73          //入口参数：dot (0:保留0位小数   1: 保留一位小数   2:保留两位小数)
+  74          //出口参数：temp (温度值)
+  75          //===================================================
+  76          unsigned int rd_temperature(uchar dot)
+  77          {
+  78   1        uint temp;
+  79   1        uchar tml,tmh;
+  80   1        init_ds18b20();
+  81   1        Write_DS18B20(0xcc);
+  82   1        Write_DS18B20(0x44);
+  83   1        
+  84   1        init_ds18b20();
+  85   1        Write_DS18B20(0xcc);
+  86   1        Write_DS18B20(0xbe);
+  87   1        
+  88   1        tml = Read_DS18B20();
+  89   1        tmh = Read_DS18B20();
+  90   1        temp = (tmh << 8) |tml;
+  91   1        
+  92   1        switch(dot)
+  93   1        {
+  94   2          case 0 :   temp = temp * 0.0625;break;
+  95   2          case 1 :   temp = temp * 0.625;break;
+  96   2          case 2 :   temp = temp * 6.25;break;
+  97   2        }
+  98   1        return temp;
+  99   1      }
+ 100          
+ 101          
+ 102          
+ 103          
+ 104          
+ 105          
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    225    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----       1
+   IDATA SIZE       =   ----    ----
+C51 COMPILER V9.57.0.0   ONEWIRE                                                           02/13/2023 18:55:39 PAGE 3   
+
+   BIT SIZE         =   ----       1
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

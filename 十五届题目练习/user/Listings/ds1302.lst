@@ -1,0 +1,119 @@
+C51 COMPILER V9.57.0.0   DS1302                                                            04/10/2026 19:55:30 PAGE 1   
+
+
+C51 COMPILER V9.57.0.0, COMPILATION OF MODULE DS1302
+OBJECT MODULE PLACED IN .\Objects\ds1302.obj
+COMPILER INVOKED BY: D:\51\kile5\C51\BIN\C51.EXE ..\hardward\ds1302.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\hardward) DEBUG
+                    - OBJECTEXTEND PRINT(.\Listings\ds1302.lst) TABS(2) OBJECT(.\Objects\ds1302.obj)
+
+line level    source
+
+   1          /*  #   DS1302代码片段说明
+   2            1.  本文件夹中提供的驱动代码供参赛选手完成程序设计参考。
+   3            2.  参赛选手可以自行编写相关代码或以该代码为基础，根据所选单片机类型、�
+             -�行速度和试题
+   4              中对单片机时钟频率的要求，进行代码调试和修改。
+   5          */              
+   6          #include "ds1302.h"
+   7          
+   8          sbit RST = P1^3;
+   9          sbit SCK = P1^7;
+  10          sbit SDA = P2^3;
+  11          
+  12          uchar write_addr[] = {0x80,0x82,0x84,0x86,0x88,0x8a,0x8c};
+  13          uchar read_addr[] = {0x81,0x83,0x85,0x87,0x89,0x8b,0x8d};
+  14          uchar Time[] = {5,3,13,5,4,6,26};
+  15          
+  16          // BCD码转10进制 (例如: 0x25 -> 25)
+  17          uchar BCD_to_Decimal(uchar bcd) 
+  18          {
+  19   1          return (bcd >> 4) * 10 + (bcd & 0x0F);
+  20   1      }
+  21          
+  22          // 10进制转BCD码 (例如: 25 -> 0x25)
+  23          uchar Decimal_to_BCD(uchar dec) 
+  24          {
+  25   1          return ((dec / 10) << 4) | (dec % 10);
+  26   1      }
+  27          
+  28          //
+  29          void Write_Ds1302(unsigned  char temp) 
+  30          {
+  31   1        unsigned char i;
+  32   1        for (i=0;i<8;i++)       
+  33   1        { 
+  34   2          SCK = 0;
+  35   2          SDA = temp&0x01;
+  36   2          temp>>=1; 
+  37   2          SCK=1;
+  38   2        }
+  39   1      }   
+  40          
+  41          //
+  42          void Write_Ds1302_Byte( unsigned char address,unsigned char dat )     
+  43          {
+  44   1        RST=0;  _nop_();
+  45   1        SCK=0;  _nop_();
+  46   1        RST=1;  _nop_();  
+  47   1        Write_Ds1302(address);  
+  48   1        Write_Ds1302(dat);    
+  49   1        RST=0; 
+  50   1      }
+  51          
+  52          //
+  53          unsigned char Read_Ds1302_Byte ( unsigned char address )
+C51 COMPILER V9.57.0.0   DS1302                                                            04/10/2026 19:55:30 PAGE 2   
+
+  54          {
+  55   1        unsigned char i,temp=0x00;
+  56   1        RST=0;  _nop_();
+  57   1        SCK=0;  _nop_();
+  58   1        RST=1;  _nop_();
+  59   1        Write_Ds1302(address);
+  60   1        for (i=0;i<8;i++)   
+  61   1        {   
+  62   2          SCK=0;
+  63   2          temp>>=1; 
+  64   2          if(SDA)
+  65   2          temp|=0x80; 
+  66   2          SCK=1;
+  67   2        } 
+  68   1        RST=0;  _nop_();
+  69   1        SCK=0;  _nop_();
+  70   1        SCK=1;  _nop_();
+  71   1        SDA=0;  _nop_();
+  72   1        SDA=1;  _nop_();
+  73   1        return (temp);      
+  74   1      }
+  75          void ds1302_write()
+  76          {
+  77   1        uchar i;
+  78   1        Write_Ds1302_Byte(0x8e,0x00);
+  79   1        for(i = 0; i<7; i++)//里面是分号
+  80   1        {
+  81   2          Write_Ds1302_Byte(write_addr[i],Decimal_to_BCD(Time[i]));
+  82   2        }
+  83   1        Write_Ds1302_Byte(0x8e,0x80);
+  84   1      }
+  85          void ds1302_read()
+  86          {
+  87   1        uchar i;
+  88   1        for(i = 0;i<7; i++)
+  89   1        {
+  90   2        Time[i] = BCD_to_Decimal(Read_Ds1302_Byte(read_addr[i]));
+  91   2        }
+  92   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    190    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     21    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

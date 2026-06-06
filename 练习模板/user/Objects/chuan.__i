@@ -1,0 +1,1 @@
+"..\hardward\chuan.c" OPTIMIZE (8,SPEED) BROWSE INCDIR(..\hardward) DEBUG OBJECTEXTEND PRINT(.\Listings\chuan.lst) TABS (2) OBJECT(.\Objects\chuan.obj)

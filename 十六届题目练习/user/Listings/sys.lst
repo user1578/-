@@ -1,0 +1,49 @@
+C51 COMPILER V9.57.0.0   SYS                                                               04/10/2026 11:49:41 PAGE 1   
+
+
+C51 COMPILER V9.57.0.0, COMPILATION OF MODULE SYS
+OBJECT MODULE PLACED IN .\Objects\sys.obj
+COMPILER INVOKED BY: D:\51\kile5\C51\BIN\C51.EXE sys.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\user) DEBUG OBJECTEXTEND PRINT
+                    -(.\Listings\sys.lst) TABS(2) OBJECT(.\Objects\sys.obj)
+
+line level    source
+
+   1          #include "sys.h"
+   2          
+   3          void hc573(uchar abcd)
+   4          {
+   5   1        switch (abcd)
+   6   1        {
+   7   2          case 4: P2 = P2&0x1f|0x80;
+   8   2            break;
+   9   2          case 5: P2 = P2&0x1f|0xa0;
+  10   2            break;
+  11   2          case 6: P2 = P2&0x1f|0xc0;
+  12   2            break;
+  13   2          case 7: P2 = P2&0x1f|0xe0;
+  14   2            break;
+  15   2        }
+  16   1        P2 = P2 = P2&0x1f;
+  17   1      }
+  18          
+  19          void system_init()
+  20          {
+  21   1        P0 = 0x00;
+  22   1        hc573(5);
+  23   1        P0 = 0xff;
+  24   1        hc573(4);
+  25   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     79    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

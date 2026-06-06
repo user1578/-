@@ -1,0 +1,319 @@
+C51 COMPILER V9.57.0.0   MAIN                                                              04/30/2026 01:05:37 PAGE 1   
+
+
+C51 COMPILER V9.57.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN ..\OBJ\main.obj
+COMPILER INVOKED BY: D:\51\kile5\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\HARDWARE\DS18B20;..\HARDWARE\
+                    -DS1302;..\HARDWARE\KEY;..\HARDWARE\LED;..\HARDWARE\SMG;..\HARDWARE\TIMER;..\SYSTEM\DELAY;..\SYSTEM\SYS;..\HARDWARE\Ultra
+                    -sonic;..\HARDWARE\IIC;..\SYSTEM\UART) DEBUG OBJECTEXTEND PRINT(.\Listings\main.lst) TABS(2) OBJECT(..\OBJ\main.obj)
+
+line level    source
+
+   1          #include "sys.h"
+   2          #include "led.h"
+   3          #include "SMG.h"
+   4          #include "key.h"
+   5          #include "timer.h"
+   6          #include "onewire.h"
+   7          #include "iic.h"
+   8          #include "ds1302.h"
+   9          #include "uart.h"
+  10          void PCF8591_DAC(dac_out);
+  11          /******************************************变量区******************************************************/
+  12          uchar SMG[] = {10,10,10,10,10,10,10,10};        //数码管段码
+  13          uchar dot[] = {0,0,0,0,0,0,0,0};                //数码管小数点显示
+  14          uchar LED[] = {0,0,0,0,0,0,0,0};                //led显示             
+  15          uchar num;  
+  16          uint temp;   //温度变量
+  17          uchar distance; //距离变量
+  18          //uchar Time[3]; //时间变量
+  19          uchar adc;     //ADC值
+  20          uchar dat;     //EEPROM值
+  21          uchar display_state = 6,collect_state = 6;  //显示状态与采集状态
+  22          
+  23          float temp_real = 0;    // 实时温度(℃，保留两位小数)
+  24           uchar param_temp = 25;   // 温度参数(整数，初始25℃)
+  25           uchar param_temp_buf = 25; // 温度参数缓存（退出参数界面生效）
+  26           uchar mode = 0;          // 0:模式1 1:模式2
+  27           float dac_out = 0;       // DAC输出电压(V)
+  28          /******************************************函数区******************************************************/
+  29          
+  30          
+  31          
+  32          //显示任务
+  33          void display_task()
+  34          {
+  35   1        unsigned int temp_int;
+  36   1        unsigned int dac_int;
+  37   1        /*LED任务*/
+  38   1          if(display_dly<500)return;
+  39   1          display_dly = 0;  
+  40   1          LED[0] = 0;
+  41   1          LED[1] = 0;
+  42   1          LED[2] = 0;
+  43   1          LED[3] = 0;
+  44   1          LED[4] = 0;
+  45   1          LED[5] = 0;
+  46   1          LED[6] = 0;
+  47   1          LED[7] = 0;
+  48   1          
+  49   1        
+  50   1        /*数码管任务*/
+  51   1      //    switch(display_state)
+  52   1      //    {
+  53   1      //      case 0:        /*温度显示*/
+C51 COMPILER V9.57.0.0   MAIN                                                              04/30/2026 01:05:37 PAGE 2   
+
+  54   1      //        SMG[0] = 10;
+  55   1      //        SMG[1] = 10;
+  56   1      //        SMG[2] = 10;
+  57   1      //        SMG[3] = 10;
+  58   1      //        SMG[4] = 10;
+  59   1      //        SMG[5] = 10;
+  60   1      //        SMG[6] = temp/10;
+  61   1      //        SMG[7] = temp%10;
+  62   1      //        break;
+  63   1      //      case 1:      /*距离显示*/
+  64   1      //        SMG[0] = 10;
+  65   1      //        SMG[1] = 10;
+  66   1      //        SMG[2] = 10;
+  67   1      //        SMG[3] = 10;
+  68   1      //        SMG[4] = 10;
+  69   1      //        SMG[5] = distance/100;
+  70   1      //        SMG[6] = distance%100/10;
+  71   1      //        SMG[7] = distance%10;
+  72   1      //        break;
+  73   1      //      case 2:    /*时间显示*/
+  74   1      //        SMG[0] = Time[2]/16;
+  75   1      //        SMG[1] = Time[2]%16;
+  76   1      //        SMG[2] = 10;
+  77   1      //        SMG[3] = Time[1]/16;
+  78   1      //        SMG[4] = Time[1]%16;
+  79   1      //        SMG[5] = 10;
+  80   1      //        SMG[6] = Time[0]/16;
+  81   1      //        SMG[7] = Time[0]%16;
+  82   1      //        break;
+  83   1      //      case 3:    /*ADC显示*/
+  84   1      //        SMG[0] = 10;
+  85   1      //        SMG[1] = 10;
+  86   1      //        SMG[2] = 10;
+  87   1      //        SMG[3] = 10;
+  88   1      //        SMG[4] = 10;
+  89   1      //        SMG[5] = adc/100;
+  90   1      //        SMG[6] = adc%100/10;
+  91   1      //        SMG[7] = adc%10;
+  92   1      //        break;
+  93   1      //      case 4:    /*EEPROM显示*/
+  94   1      //        SMG[0] = 10;
+  95   1      //        SMG[1] = 10;
+  96   1      //        SMG[2] = 10;
+  97   1      //        SMG[3] = 10;
+  98   1      //        SMG[4] = 10;
+  99   1      //        SMG[5] = dat/100;
+ 100   1      //        SMG[6] = dat%100/10;
+ 101   1      //        SMG[7] = dat%10;
+ 102   1      //        break;
+ 103   1      //      case 5:    /*频率显示*/
+ 104   1      //        SMG[0] = 10;
+ 105   1      //        SMG[1] = 10;
+ 106   1      //        SMG[2] = 10;
+ 107   1      //        SMG[3] = fre/10000;
+ 108   1      //        SMG[4] = fre/1000%10;
+ 109   1      //        SMG[5] = fre/100%10;
+ 110   1      //        SMG[6] = fre/10%10;
+ 111   1      //        SMG[7] = fre%10;
+ 112   1      //        break;
+ 113   1      //        case 6:    /*键值显示*/
+ 114   1      //        SMG[0] = 10;
+ 115   1      //        SMG[1] = 10;
+C51 COMPILER V9.57.0.0   MAIN                                                              04/30/2026 01:05:37 PAGE 3   
+
+ 116   1      //        SMG[2] = 10;
+ 117   1      //        SMG[3] = 10;
+ 118   1      //        SMG[4] = 10;
+ 119   1      //        SMG[5] = 10;
+ 120   1      //        SMG[6] = num/10;
+ 121   1      //        SMG[7] = num%10;
+ 122   1      //        break;
+ 123   1        switch(display_state)
+ 124   1           {
+ 125   2               case 0: { // 温度显示界面：C + 温度值(保留两位小数)
+ 126   3                   SMG[0] = 12; // 'C'
+ 127   3                   SMG[1] = 10; // 熄灭
+ 128   3                   SMG[2] = 10; // 熄灭
+ 129   3                   SMG[3] = 10; // 熄灭
+ 130   3                  temp_int = (unsigned int)(temp_real * 100); // 24.25 → 2425
+ 131   3                   SMG[4] = temp_int / 1000;    // 十位
+ 132   3                   SMG[5] = temp_int / 100 % 10;// 个位
+ 133   3                   SMG[6] = temp_int / 10 % 10; // 小数第一位
+ 134   3                   SMG[7] = temp_int % 10;     // 小数第二位
+ 135   3                   dot[5] = 1; // 小数点在SMG[5]后
+ 136   3                   break;
+ 137   3               }
+ 138   2               case 1: { // 参数设置界面：P + 参数值(整数)
+ 139   3                   SMG[0] = 15; // 'P'
+ 140   3                   SMG[1] = 10; // 熄灭
+ 141   3                   SMG[2] = 10; // 熄灭
+ 142   3                   SMG[3] = 10; // 熄灭
+ 143   3                   SMG[4] = 10; // 熄灭
+ 144   3                   SMG[5] = 10; // 熄灭
+ 145   3                   SMG[6] = param_temp / 10; // 参数十位
+ 146   3                   SMG[7] = param_temp % 10; // 参数个位
+ 147   3                   dot[5] = 0; // 无小数点
+ 148   3                   break;
+ 149   3               }
+ 150   2               case 2: { // DAC输出界面：R + 电压值(保留两位小数)
+ 151   3                   SMG[0] = 20; // 'R'
+ 152   3                   SMG[1] = 10; // 熄灭
+ 153   3                   SMG[2] = 10; // 熄灭
+ 154   3                   SMG[3] = 10; // 熄灭
+ 155   3                   dac_int = (unsigned int)(dac_out * 100); // 3.25 → 325
+ 156   3                   SMG[4] = dac_int / 100;    // 整数部分
+ 157   3                   SMG[5] = dac_int / 10 % 10;// 小数第一位
+ 158   3                   SMG[6] = dac_int % 10;     // 小数第二位
+ 159   3                   SMG[7] = 21; // 'S'（可选，题目没要求可省略）
+ 160   3                   dot[4] = 1; // 小数点在SMG[4]后
+ 161   3                   break;
+ 162   3          }
+ 163   2      }
+ 164   1           }
+ 165          //采集任务
+ 166          void collect_task()
+ 167          {
+ 168   1          if(collect_dly<500)return;
+ 169   1          collect_dly = 0;  
+ 170   1      //    switch(collect_state)
+ 171   1      //    {
+ 172   1      //      case 0:      //温度采集
+ 173   1      //      temp = rd_temperature(0);
+ 174   1      //      printf("温度是：%d°\r\n",(uint)temp);
+ 175   1      //      break;
+ 176   1      //      case 1:   //距离采集
+ 177   1      //      distance = read_distance();
+C51 COMPILER V9.57.0.0   MAIN                                                              04/30/2026 01:05:37 PAGE 4   
+
+ 178   1      //      printf("距离是：%dcm\r\n",(uint)distance);
+ 179   1      //      break;
+ 180   1      //      case 2:   //时间采集
+ 181   1      //      ds1302_read();
+ 182   1      //      printf("时间是：%d:%d:%d\r\n",(uint)(SMG[0]*10+SMG[1]),(uint)(SMG[3]*10+SMG[4]),(uint)(SMG[6]*10+SMG[
+             -7]));
+ 183   1      //      break;
+ 184   1      //      case 3:   //AD采集
+ 185   1      //      adc = PCF8591_Read(0x01);
+ 186   1      //      printf("ADC值是：%d\r\n",(uint)adc);
+ 187   1      //      break;
+ 188   1      //      case 4:   //EEPROM采集
+ 189   1      //      dat = AT24C02_Read(0x01);
+ 190   1      //      printf("存储值是：%d\r\n",(uint)dat);
+ 191   1      //      break;
+ 192   1      //      case 5:   //频率采集
+ 193   1      //      printf("频率是：%fHZ\r\n",(float)fre);
+ 194   1      //      break;
+ 195   1      //      case 6:   //键值采集
+ 196   1      //      printf("键值是：%d\r\n",(uint)num);
+ 197   1      //      break;
+ 198   1      //    }
+ 199   1      temp_real = rd_temperature(0); // 你的温度读取函数，返回float类型
+ 200   1           // DAC输出计算
+ 201   1           if(mode == 0) { // 模式1：温度 < 参数→0V，否则→5V
+ 202   2               if(temp_real < param_temp_buf)
+ 203   2                   dac_out = 0.0;
+ 204   2               else
+ 205   2                   dac_out = 5.0;
+ 206   2           } else { // 模式2：按折线输出
+ 207   2               if(temp_real < 20)
+ 208   2                   dac_out = 1.0;
+ 209   2               else if(temp_real < 40)
+ 210   2                   dac_out = 1.0 + (temp_real - 20) * (3.0 / 20.0); // 1V→4V
+ 211   2               else
+ 212   2                   dac_out = 4.0;
+ 213   2           }
+ 214   1           // DAC输出(PCF8591)
+ 215   1           PCF8591_DAC(dac_out); // 你的DAC输出函数，将电压转成0-255输出
+ 216   1       }
+ 217          
+ 218          
+ 219          //按键处理任务
+ 220          void key_task()
+ 221          {
+ 222   1          uchar key;
+ 223   1          if(key_dly<10)return;
+ 224   1          key_dly = 0;
+ 225   1          key = key_scan1();
+ 226   1          switch (key)
+ 227   1          {
+ 228   2          case 4: // S4: 切换界面
+ 229   2                   display_state = (display_state + 1) % 3;
+ 230   2                   // 退出参数界面时，参数生效
+ 231   2                   if(display_state != 1)
+ 232   2                       param_temp_buf = param_temp;
+ 233   2                   break;
+ 234   2               case 5: // S5: 切换模式
+ 235   2                   mode = !mode;
+ 236   2                   break;
+ 237   2               case 8: // S8: 参数界面-减1（仅在参数界面有效）
+ 238   2                   if(display_state == 1 && param_temp > 0)
+C51 COMPILER V9.57.0.0   MAIN                                                              04/30/2026 01:05:37 PAGE 5   
+
+ 239   2                       param_temp--;
+ 240   2                   break;
+ 241   2               case 9: // S9: 参数界面-加1（仅在参数界面有效）
+ 242   2                   if(display_state == 1 && param_temp < 99)
+ 243   2                       param_temp++;
+ 244   2                   break;
+ 245   2          }
+ 246   1      }
+ 247          
+ 248          //void main()
+ 249          //{
+ 250          //    system_init();
+ 251          //    Timer0Init_Count();    //频率计数初始化
+ 252          //    Timer1Init();
+ 253          //    UartInit();
+ 254          //    ds1302_init();
+ 255          //    EA = 1;
+ 256          //    AT24C02_Write(1,123);
+ 257          //    while(1)
+ 258          //    {
+ 259          //      key_task();
+ 260          //      display_task();
+ 261          //      collect_task();
+ 262          //    }
+ 263          //}
+ 264          void main()
+ 265           {
+ 266   1           system_init();
+ 267   1           Timer1Init();
+ 268   1           UartInit();
+ 269   1           ds18b20_init();
+*** WARNING C206 IN LINE 269 OF main.c: 'ds18b20_init': missing function-prototype
+ 270   1           PCF8591_Init();
+*** WARNING C206 IN LINE 270 OF main.c: 'PCF8591_Init': missing function-prototype
+ 271   1           EA = 1;
+ 272   1           // 初始状态
+ 273   1           display_state = 0; // 温度显示界面
+ 274   1           mode = 0;          // 模式1
+ 275   1           param_temp = 25;   // 温度参数25℃
+ 276   1           param_temp_buf = 25;
+ 277   1           while(1)
+ 278   1           {
+ 279   2               key_task();
+ 280   2               display_task();
+ 281   2               collect_task();
+ 282   2           }
+ 283   1       }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    617    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     43    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  2 WARNING(S),  0 ERROR(S)

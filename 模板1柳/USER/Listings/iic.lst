@@ -1,0 +1,268 @@
+C51 COMPILER V9.57.0.0   IIC                                                               02/13/2023 18:55:39 PAGE 1   
+
+
+C51 COMPILER V9.57.0.0, COMPILATION OF MODULE IIC
+OBJECT MODULE PLACED IN ..\OBJ\iic.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE ..\HARDWARE\AT24C02\iic.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\HARDWARE\AT
+                    -24C02;..\HARDWARE\DS18B20;..\HARDWARE\DS1302;..\HARDWARE\KEY;..\HARDWARE\LED;..\HARDWARE\PCF8591;..\HARDWARE\SMG;..\HARD
+                    -WARE\TIMER;..\SYSTEM\DELAY;..\SYSTEM\SYS) DEBUG OBJECTEXTEND PRINT(.\Listings\iic.lst) TABS(2) OBJECT(..\OBJ\iic.obj)
+
+line level    source
+
+   1          /*
+   2            程序说明: IIC总线驱动程序
+   3            软件环境: Keil uVision 4.10 
+   4            硬件环境: CT107单片机综合实训平台 8051，12MHz
+   5            日    期: 2011-8-9
+   6          */
+   7          
+   8          #include "iic.h"
+   9          
+  10          #define DELAY_TIME 5
+  11          
+  12          #define SlaveAddrW 0xA0
+  13          #define SlaveAddrR 0xA1
+  14          
+  15          //总线引脚定义
+  16          sbit SDA = P2^1;  /* 数据线 */
+  17          sbit SCL = P2^0;  /* 时钟线 */
+  18          
+  19          void IIC_Delay(unsigned char i)
+  20          {
+  21   1          do{_nop_();}
+  22   1          while(i--);        
+  23   1      }
+  24          //总线启动条件
+  25          void IIC_Start(void)
+  26          {
+  27   1          SDA = 1;
+  28   1          SCL = 1;
+  29   1          IIC_Delay(DELAY_TIME);
+  30   1          SDA = 0;
+  31   1          IIC_Delay(DELAY_TIME);
+  32   1          SCL = 0;  
+  33   1      }
+  34          
+  35          //总线停止条件
+  36          void IIC_Stop(void)
+  37          {
+  38   1          SDA = 0;
+  39   1          SCL = 1;
+  40   1          IIC_Delay(DELAY_TIME);
+  41   1          SDA = 1;
+  42   1          IIC_Delay(DELAY_TIME);
+  43   1      }
+  44          
+  45          //发送应答
+  46          void IIC_SendAck(bit ackbit)
+  47          {
+  48   1          SCL = 0;
+  49   1          SDA = ackbit;           // 0：应答，1：非应答
+  50   1          IIC_Delay(DELAY_TIME);
+  51   1          SCL = 1;
+  52   1          IIC_Delay(DELAY_TIME);
+  53   1          SCL = 0; 
+C51 COMPILER V9.57.0.0   IIC                                                               02/13/2023 18:55:39 PAGE 2   
+
+  54   1          SDA = 1;
+  55   1          IIC_Delay(DELAY_TIME);
+  56   1      }
+  57          
+  58          //等待应答
+  59          bit IIC_WaitAck(void)
+  60          {
+  61   1          bit ackbit;
+  62   1        
+  63   1          SCL  = 1;
+  64   1          IIC_Delay(DELAY_TIME);
+  65   1          ackbit = SDA;
+  66   1          SCL = 0;
+  67   1          IIC_Delay(DELAY_TIME);
+  68   1          return ackbit;
+  69   1      }
+  70          
+  71          //通过I2C总线发送数据
+  72          void IIC_SendByte(unsigned char byt)
+  73          {
+  74   1          unsigned char i;
+  75   1      
+  76   1          for(i=0; i<8; i++)
+  77   1          {
+  78   2              SCL  = 0;
+  79   2              IIC_Delay(DELAY_TIME);
+  80   2              if(byt & 0x80) SDA  = 1;
+  81   2              else SDA  = 0;
+  82   2              IIC_Delay(DELAY_TIME);
+  83   2              SCL = 1;
+  84   2              byt <<= 1;
+  85   2              IIC_Delay(DELAY_TIME);
+  86   2          }
+  87   1          SCL  = 0;  
+  88   1      }
+  89          
+  90          //从I2C总线上接收数据
+  91          unsigned char IIC_RecByte(void)
+  92          {
+  93   1          unsigned char i, da;
+  94   1          for(i=0; i<8; i++)
+  95   1          {   
+  96   2            SCL = 1;
+  97   2        IIC_Delay(DELAY_TIME);
+  98   2        da <<= 1;
+  99   2        if(SDA) da |= 1;
+ 100   2        SCL = 0;
+ 101   2        IIC_Delay(DELAY_TIME);
+ 102   2          }
+ 103   1          return da;    
+ 104   1      }
+ 105          //===================================================
+ 106          //函数名称：void AT24C02_Write(uchar addr,dat)
+ 107          //函数功能：AT24C02字节写
+ 108          //入口参数：addr(地址)      dat(数据)
+ 109          //出口参数：无
+ 110          //===================================================
+ 111          void AT24C02_Write(uchar addr,dat)
+ 112          {
+ 113   1        IIC_Start();
+ 114   1        IIC_SendByte(0xa0);
+ 115   1        IIC_WaitAck();
+C51 COMPILER V9.57.0.0   IIC                                                               02/13/2023 18:55:39 PAGE 3   
+
+ 116   1        IIC_SendByte(addr);
+ 117   1        IIC_WaitAck();
+ 118   1        IIC_SendByte(dat);
+ 119   1        IIC_WaitAck();
+ 120   1        IIC_Stop();
+ 121   1      }
+ 122          
+ 123          //===================================================
+ 124          //函数名称：void AT24C02_Write_Page(uchar * buf,uchar addr,uchar num)
+ 125          //函数功能：AT24C02页写
+ 126          //入口参数：buf(指针变量,传递数组的首地址)      addr(内存地址,必须是八的整数倍,可以写十进制)      num(数据
+             -个数)
+ 127          //出口参数：无
+ 128          //===================================================
+ 129          void AT24C02_Write_Page(uchar * buf,uchar addr,uchar num)
+ 130          {
+ 131   1        IIC_Start();
+ 132   1        IIC_SendByte(0xa0);
+ 133   1        IIC_WaitAck();
+ 134   1        IIC_SendByte(addr);
+ 135   1        IIC_WaitAck();
+ 136   1        while(num--)
+ 137   1        {
+ 138   2          IIC_SendByte(*buf++);
+ 139   2          IIC_WaitAck();
+ 140   2        }
+ 141   1        IIC_Stop();
+ 142   1      }
+ 143          
+ 144          //===================================================
+ 145          //函数名称：uchar AT24C02_Read(uchar addr)
+ 146          //函数功能：AT24C02字节读
+ 147          //入口参数：addr(地址)
+ 148          //出口参数：dat(数据)
+ 149          //===================================================
+ 150          uchar AT24C02_Read(uchar addr)
+ 151          {
+ 152   1        uchar dat;
+ 153   1        IIC_Start();
+ 154   1        IIC_SendByte(0xa0);
+ 155   1        IIC_WaitAck();
+ 156   1        IIC_SendByte(addr);
+ 157   1        IIC_WaitAck();
+ 158   1        IIC_Start();
+ 159   1        IIC_SendByte(0xa1);
+ 160   1        IIC_WaitAck();
+ 161   1        dat = IIC_RecByte();
+ 162   1        IIC_SendAck(1);
+ 163   1        IIC_Stop();
+ 164   1        return dat;
+ 165   1      }
+ 166          
+ 167          //===================================================
+ 168          //函数名称：void AT24C02_Read_Page(uchar * buf,uchar addr,uchar num)
+ 169          //函数功能：AT24C02页读
+ 170          //入口参数：buf(指针变量,传递数组的首地址)      addr(内存地址,必须是八的整数倍,可以写十进制)      num(数据
+             -个数)
+ 171          //出口参数：无
+ 172          //===================================================
+ 173          void AT24C02_Read_Page(uchar * buf,uchar addr,uchar num)
+ 174          {
+ 175   1        IIC_Start();
+C51 COMPILER V9.57.0.0   IIC                                                               02/13/2023 18:55:39 PAGE 4   
+
+ 176   1        IIC_SendByte(0xa0);
+ 177   1        IIC_WaitAck();
+ 178   1        IIC_SendByte(addr);
+ 179   1        IIC_WaitAck();
+ 180   1        IIC_Start();
+ 181   1        IIC_SendByte(0xa1);
+ 182   1        IIC_WaitAck();
+ 183   1        while(num--)
+ 184   1        {
+ 185   2          *buf++ = IIC_RecByte();
+ 186   2          if(num)
+ 187   2            IIC_SendAck(0);
+ 188   2          else
+ 189   2            IIC_SendAck(1);
+ 190   2        }
+ 191   1        IIC_Stop();
+ 192   1      }
+ 193          
+ 194          //===================================================
+ 195          //函数名称：void PCF8591_Write(uchar control,dat)
+ 196          //函数功能：PCF8591 DA输出电压
+ 197          //入口参数：control(控制字)     dat(数据)
+ 198          //出口参数：无
+ 199          //===================================================
+ 200          void PCF8591_Write(uchar control,dat)
+ 201          {
+ 202   1        IIC_Start();
+ 203   1        IIC_SendByte(0x90);
+ 204   1        IIC_WaitAck();
+ 205   1        IIC_SendByte(control);
+ 206   1        IIC_WaitAck();
+ 207   1        IIC_SendByte(dat);
+ 208   1        IIC_WaitAck();
+ 209   1        IIC_Stop();
+ 210   1      }
+ 211          
+ 212          //===================================================
+ 213          //函数名称：uchar PCF8591_Read(uchar control)
+ 214          //函数功能：PCF8591 AD输入读取输入
+ 215          //入口参数：control(控制字)
+ 216          //出口参数：dat(数据)
+ 217          //===================================================
+ 218          uchar PCF8591_Read(uchar control)
+ 219          {
+ 220   1        uchar dat;
+ 221   1        IIC_Start();
+ 222   1        IIC_SendByte(0x90);
+ 223   1        IIC_WaitAck();
+ 224   1        IIC_SendByte(control);
+ 225   1        IIC_WaitAck();
+ 226   1        IIC_Start();
+ 227   1        IIC_SendByte(0x91);
+ 228   1        IIC_WaitAck();
+ 229   1        dat = IIC_RecByte();
+ 230   1        IIC_SendAck(1);
+ 231   1        IIC_Stop();
+ 232   1        return dat;
+ 233   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    430    ----
+C51 COMPILER V9.57.0.0   IIC                                                               02/13/2023 18:55:39 PAGE 5   
+
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----      10
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----       2
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,220 @@
+C51 COMPILER V9.59.0.0   MAIN                                                              03/24/2024 19:18:04 PAGE 1   
+
+
+C51 COMPILER V9.59.0.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN ..\OBJ\main.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\HARDWARE\DS18B20;..\HARDWARE\D
+                    -S1302;..\HARDWARE\KEY;..\HARDWARE\LED;..\HARDWARE\SMG;..\HARDWARE\TIMER;..\SYSTEM\DELAY;..\SYSTEM\SYS;..\HARDWARE\Ultras
+                    -onic;..\HARDWARE\IIC;..\SYSTEM\UART) DEBUG OBJECTEXTEND PRINT(.\Listings\main.lst) TABS(2) OBJECT(..\OBJ\main.obj)
+
+line level    source
+
+   1          #include "sys.h"
+   2          #include "led.h"
+   3          #include "SMG.h"
+   4          #include "key.h"
+   5          #include "timer.h"
+   6          #include "onewire.h"
+   7          #include "iic.h"
+   8          #include "ds1302.h"
+   9          #include "uart.h"
+  10          /******************************************变量区******************************************************/
+  11          uchar SMG[] = {10,10,10,10,10,10,10,10};        //数码管段码
+  12          uchar dot[] = {0,0,0,0,0,0,0,0};                //数码管小数点显示
+  13          uchar LED[] = {0,0,0,0,0,0,0,0};                //led显示             
+  14          uchar num;  
+  15          uint temp;   //温度变量
+  16          uchar distance; //距离变量
+  17          //uchar Time[3]; //时间变量
+  18          uchar adc;     //ADC值
+  19          uchar dat;     //EEPROM值
+  20          uchar display_state = 6,collect_state = 6;  //显示状态与采集状态
+  21          /******************************************函数区******************************************************/
+  22          
+  23          
+  24          
+  25          //显示任务
+  26          void display_task()
+  27          {
+  28   1        /*LED任务*/
+  29   1          if(display_dly<500)return;
+  30   1          display_dly = 0;  
+  31   1          LED[0] = 0;
+  32   1          LED[1] = 1;
+  33   1          LED[2] = 0;
+  34   1          LED[3] = 1;
+  35   1          LED[4] = 0;
+  36   1          LED[5] = 1;
+  37   1          LED[6] = 0;
+  38   1          LED[7] = 1;
+  39   1          
+  40   1        
+  41   1        /*数码管任务*/
+  42   1          switch(display_state)
+  43   1          {
+  44   2            case 0:        /*温度显示*/
+  45   2              SMG[0] = 10;
+  46   2              SMG[1] = 10;
+  47   2              SMG[2] = 10;
+  48   2              SMG[3] = 10;
+  49   2              SMG[4] = 10;
+  50   2              SMG[5] = 10;
+  51   2              SMG[6] = temp/10;
+  52   2              SMG[7] = temp%10;
+  53   2              break;
+C51 COMPILER V9.59.0.0   MAIN                                                              03/24/2024 19:18:04 PAGE 2   
+
+  54   2            case 1:      /*距离显示*/
+  55   2              SMG[0] = 10;
+  56   2              SMG[1] = 10;
+  57   2              SMG[2] = 10;
+  58   2              SMG[3] = 10;
+  59   2              SMG[4] = 10;
+  60   2              SMG[5] = distance/100;
+  61   2              SMG[6] = distance%100/10;
+  62   2              SMG[7] = distance%10;
+  63   2              break;
+  64   2            case 2:    /*时间显示*/
+  65   2              SMG[0] = Time[2]/16;
+  66   2              SMG[1] = Time[2]%16;
+  67   2              SMG[2] = 10;
+  68   2              SMG[3] = Time[1]/16;
+  69   2              SMG[4] = Time[1]%16;
+  70   2              SMG[5] = 10;
+  71   2              SMG[6] = Time[0]/16;
+  72   2              SMG[7] = Time[0]%16;
+  73   2              break;
+  74   2            case 3:    /*ADC显示*/
+  75   2              SMG[0] = 10;
+  76   2              SMG[1] = 10;
+  77   2              SMG[2] = 10;
+  78   2              SMG[3] = 10;
+  79   2              SMG[4] = 10;
+  80   2              SMG[5] = adc/100;
+  81   2              SMG[6] = adc%100/10;
+  82   2              SMG[7] = adc%10;
+  83   2              break;
+  84   2            case 4:    /*EEPROM显示*/
+  85   2              SMG[0] = 10;
+  86   2              SMG[1] = 10;
+  87   2              SMG[2] = 10;
+  88   2              SMG[3] = 10;
+  89   2              SMG[4] = 10;
+  90   2              SMG[5] = dat/100;
+  91   2              SMG[6] = dat%100/10;
+  92   2              SMG[7] = dat%10;
+  93   2              break;
+  94   2            case 5:    /*频率显示*/
+  95   2              SMG[0] = 10;
+  96   2              SMG[1] = 10;
+  97   2              SMG[2] = 10;
+  98   2              SMG[3] = fre/10000;
+  99   2              SMG[4] = fre/1000%10;
+ 100   2              SMG[5] = fre/100%10;
+ 101   2              SMG[6] = fre/10%10;
+ 102   2              SMG[7] = fre%10;
+ 103   2              break;
+ 104   2              case 6:    /*键值显示*/
+ 105   2              SMG[0] = 10;
+ 106   2              SMG[1] = 10;
+ 107   2              SMG[2] = 10;
+ 108   2              SMG[3] = 10;
+ 109   2              SMG[4] = 10;
+ 110   2              SMG[5] = 10;
+ 111   2              SMG[6] = num/10;
+ 112   2              SMG[7] = num%10;
+ 113   2              break;
+ 114   2          }
+ 115   1      }
+C51 COMPILER V9.59.0.0   MAIN                                                              03/24/2024 19:18:04 PAGE 3   
+
+ 116          //采集任务
+ 117          void collect_task()
+ 118          {
+ 119   1          if(collect_dly<500)return;
+ 120   1          collect_dly = 0;  
+ 121   1          switch(collect_state)
+ 122   1          {
+ 123   2            case 0:      //温度采集
+ 124   2            temp = rd_temperature(0);
+ 125   2            printf("温度是：%d°\r\n",(uint)temp);
+ 126   2            break;
+ 127   2            case 1:   //距离采集
+ 128   2            distance = read_distance();
+*** WARNING C206 IN LINE 128 OF main.c: 'read_distance': missing function-prototype
+ 129   2            printf("距离是：%dcm\r\n",(uint)distance);
+ 130   2            break;
+ 131   2            case 2:   //时间采集
+ 132   2            ds1302_read();
+ 133   2            printf("时间是：%d:%d:%d\r\n",(uint)(SMG[0]*10+SMG[1]),(uint)(SMG[3]*10+SMG[4]),(uint)(SMG[6]*10+SMG[7]
+             -));
+ 134   2            break;
+ 135   2            case 3:   //AD采集
+ 136   2            adc = PCF8591_Read(0x01);
+ 137   2            printf("ADC值是：%d\r\n",(uint)adc);
+ 138   2            break;
+ 139   2            case 4:   //EEPROM采集
+ 140   2            dat = AT24C02_Read(0x01);
+ 141   2            printf("存储值是：%d\r\n",(uint)dat);
+ 142   2            break;
+ 143   2            case 5:   //频率采集
+ 144   2            printf("频率是：%fHZ\r\n",(float)fre);
+ 145   2            break;
+ 146   2            case 6:   //键值采集
+ 147   2            printf("键值是：%d\r\n",(uint)num);
+ 148   2            break;
+ 149   2          }
+ 150   1      }
+ 151          
+ 152          //按键处理任务
+ 153          void key_task()
+ 154          {
+ 155   1          uchar key;
+ 156   1          if(key_dly<10)return;
+ 157   1          key_dly = 0;
+ 158   1          key = key_scan1();
+ 159   1          switch (key)
+ 160   1          {
+ 161   2            case 1:  num++;
+ 162   2              break;
+ 163   2            case 2:  num--;
+ 164   2              break;
+ 165   2            case 3: 
+ 166   2              break;
+ 167   2            case 4:  
+ 168   2              break;
+ 169   2          }
+ 170   1      }
+ 171          
+ 172          void main()
+ 173          {
+ 174   1          system_init();
+ 175   1          Timer0Init_Count();    //频率计数初始化
+C51 COMPILER V9.59.0.0   MAIN                                                              03/24/2024 19:18:04 PAGE 4   
+
+ 176   1          Timer1Init();
+ 177   1          UartInit();
+ 178   1          ds1302_init();
+ 179   1          EA = 1;
+ 180   1          AT24C02_Write(1,123);
+ 181   1          while(1)
+ 182   1          {
+ 183   2            key_task();
+ 184   2            display_task();
+ 185   2            collect_task();
+ 186   2          }
+ 187   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    727    ----
+   CONSTANT SIZE    =    106    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     32    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  1 WARNING(S),  0 ERROR(S)

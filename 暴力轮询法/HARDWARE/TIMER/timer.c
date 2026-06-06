@@ -1,0 +1,64 @@
+#include "timer.h"
+
+unsigned long systick_ms;
+uchar state_relay;//继电器控制
+uchar pos;       //数码管led扫描
+uchar key_dly;    //按键调度
+uint display_dly,collect_dly; //显示调度，采集调度
+uint fre;         //频率变量
+uint count;       //1s计时
+void Timer0Init(void)		//100微秒@12.000MHz
+{
+	AUXR &= 0x7F;		//定时器时钟12T模式
+	TMOD &= 0xF0;		//设置定时器模式
+	TL0 = 0x9C;		//设置定时初值
+	TH0 = 0xFF;		//设置定时初值
+	TF0 = 0;		//清除TF0标志
+	TR0 = 1;		//定时器0开始计时
+	ET0 = 1;
+}
+
+void Timer0Init_Count(void)		//计数模式
+{
+	TMOD &= 0xF0;		//设置定时器模式
+	TMOD |= 0x05;   //16位不自动重装
+	TL0 = 0;		//设置定时初值
+	TH0 = 0;		//设置定时初值
+	TF0 = 0;		//清除TF0标志
+	TR0 = 1;		//定时器0开始计数
+	ET0 = 1;
+}
+
+void Timer1Init(void)		//1毫秒@12.000MHz
+{
+	AUXR &= 0xBF;		//定时器时钟12T模式
+	TMOD &= 0x0F;		//设置定时器模式
+	TL1 = 0x18;		//设置定时初值
+	TH1 = 0xFC;		//设置定时初值
+	TF1 = 0;		//清除TF1标志
+	TR1 = 1;		//定时器1开始计时
+	ET1 = 1;
+}
+
+void timer0()  interrupt 1
+{
+
+}
+
+void timer1()  interrupt 3
+{
+	if(++count==1000)
+	{
+		fre=(TH0<<8)|TL0;
+		TH0=TL0=0;
+		count=0;
+	}
+  systick_ms++;
+	key_dly++;
+  display_dly++;
+  collect_dly++;
+	smg(SMG,dot,pos);
+	led(LED,pos);
+	if(++pos == 8) pos = 0;
+	relay(state_relay);
+}

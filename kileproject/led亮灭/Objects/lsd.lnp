@@ -1,0 +1,3 @@
+".\Objects\main.obj" 
+TO ".\Objects\lsd" 
+PRINT(".\Listings\lsd.m51") RAMSIZE(256) 

@@ -1,0 +1,12 @@
+"..\OBJ\main.obj",
+"..\OBJ\led.obj",
+"..\OBJ\SMG.obj",
+"..\OBJ\key.obj",
+"..\OBJ\timer.obj",
+"..\OBJ\onewire.obj",
+"..\OBJ\iic.obj",
+"..\OBJ\ds1302.obj",
+"..\OBJ\sys.obj",
+"..\OBJ\delay.obj" 
+TO "..\OBJ\Ä£°å" 
+PRINT(".\Listings\Ä£°å.m51") RAMSIZE(256) 

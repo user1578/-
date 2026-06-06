@@ -1,0 +1,69 @@
+C51 COMPILER V9.57.0.0   U                                                                 04/30/2026 00:58:01 PAGE 1   
+
+
+C51 COMPILER V9.57.0.0, COMPILATION OF MODULE U
+OBJECT MODULE PLACED IN .\Objects\u.obj
+COMPILER INVOKED BY: D:\51\kile5\C51\BIN\C51.EXE ..\hardward\u.c OPTIMIZE(8,SPEED) BROWSE INCDIR(..\hardward) DEBUG OBJE
+                    -CTEXTEND PRINT(.\Listings\u.lst) TABS(2) OBJECT(.\Objects\u.obj)
+
+line level    source
+
+   1          #include "u.h"
+   2          
+   3          sbit TX = P1^0;
+   4          sbit RX = P1^1;
+   5          
+   6          void u_init()
+   7          {
+   8   1        CMOD = 0x00;
+   9   1        CL = 0xf3;
+  10   1        CH = 0xff;
+  11   1        CR = 0;
+  12   1        CF = 0;
+  13   1      }
+  14          void Delay10us(void)  //@12.000MHz
+  15          {
+  16   1        unsigned char data i;
+  17   1      
+  18   1        i = 27;
+  19   1        while (--i);
+  20   1      }
+  21          
+  22          uchar u_read()
+  23          {
+  24   1        uint wave;
+  25   1        TX = 0;
+  26   1        TX = 1;
+  27   1        Delay10us();
+  28   1        TX = 0;
+  29   1        
+  30   1        while(!CF);
+  31   1        CH = CL =0;
+  32   1        CR = 1;
+  33   1        while(!RX&&CF);
+  34   1        CR = 0;
+  35   1        if(CF)
+  36   1        {
+  37   2          wave = 255;
+  38   2          CF = 0;
+  39   2        }
+  40   1        else
+  41   1          wave = (CH<<8|CL)*0.017;
+  42   1        return wave;
+  43   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =     86    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+C51 COMPILER V9.57.0.0   U                                                                 04/30/2026 00:58:01 PAGE 2   
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

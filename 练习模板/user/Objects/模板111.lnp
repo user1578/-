@@ -1,0 +1,13 @@
+".\Objects\ds1302.obj",
+".\Objects\iic.obj",
+".\Objects\onewire.obj",
+".\Objects\sys.obj",
+".\Objects\key.obj",
+".\Objects\led.obj",
+".\Objects\smg.obj",
+".\Objects\timer.obj",
+".\Objects\u.obj",
+".\Objects\chuan.obj",
+".\Objects\main.obj" 
+TO ".\Objects\Ä£°å111" 
+PRINT(".\Listings\Ä£°å111.m51") RAMSIZE(256) 
